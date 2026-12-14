@@ -1,4 +1,4 @@
-name: Deploy SpiderNest to GitHub Pages
+name: Deploy SPIDERNET to GitHub Pages
 on:
   push:
     branches: [main]
@@ -25,6 +25,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npx expo export --platform web
+      - run: mv dist/index.html dist/legacy.html
+      - run: cp web/* dist/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  /><title>SPIDERNET</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #e9e9df;
+      font:
+        15px system-ui,
+        sans-serif;
+      color: #191919;
+      --lime: #c9e800;
+      --ink: #191919;
+    }
+    main {
+      max-width: 480px;
+      margin: auto;
+      padding: max(20px, env(safe-area-inset-top)) 22px
+        max(24px, env(safe-area-inset-bottom));
+      min-height: 100svh;
+      background: #fcfbf5;
+    }
+    main.home {
+      background: var(--lime);
+    }
+    main.done {
+      background: #c0abff;
+    }
+    header,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    header {
+      height: 54px;
+      margin-bottom: 14px;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+    }
+    button {
+      font-weight: 700;
+      border: 0;
+      background: #eeeee6;
+      border-radius: 40px;
+      min-height: 44px;
+      padding: 9px 17px;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    button:active {
+      transform: scale(0.95);
+    }
+    button:disabled {
+      opacity: 0.48;
+    }
+    button.active,
+    .home .primary {
+      color: var(--lime);
+      background: var(--ink);
+    }
+    .primary,
+    .wide {
+      width: 100%;
+      margin-top: 12px;
+      min-height: 52px;
+    }
+    .primary {
+      background: var(--lime);
+      font-size: 16px;
+    }
+    .home .wide,
+    header button {
+      background: #fff;
+    }
+    h1 {
+      font-size: clamp(21px, 5.8vw, 28px);
+      letter-spacing: -0.05em;
+      margin: 17px 0 5px;
+    }
+    h2 {
+      font-size: 19px;
+      margin: 14px 0;
+    }
+    p {
+      line-height: 1.6;
+      margin: 4px 0 14px;
+      font-size: 14px;
+    }
+    .stage {
+      position: relative;
+      overflow: hidden;
+      border-radius: 28px;
+      background: #191919;
+      margin-bottom: 14px;
+      height: clamp(305px, 51svh, 570px);
+      touch-action: none;
+      user-select: none;
+    }
+    .home .stage {
+      height: clamp(305px, 52svh, 590px);
+      margin: 20px 0 8px;
+    }
+    .grid {
+      background-image:
+        linear-gradient(#ffffff12 1px, transparent 1px),
+        linear-gradient(90deg, #ffffff12 1px, transparent 1px);
+      background-size: 26px 26px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #pet {
+      position: absolute;
+      width: 54px;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      transition:
+        left 0.35s,
+        top 0.35s;
+      animation: bob 2s ease-in-out infinite;
+    }
+    .home #pet,
+    .done #pet {
+      width: 28%;
+    }
+    @keyframes bob {
+      50% {
+        translate: 0 -5px;
+        rotate: 5deg;
+      }
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chips button {
+      font-size: 13px;
+      flex: 1 0 21%;
+      padding: 8px 3px;
+    }
+    .range {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      min-height: 50px;
+    }
+    input[type="range"] {
+      flex: 1;
+      min-width: 0;
+      accent-color: #191919;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #ccc;
+      border-radius: 14px;
+      background: white;
+    }
+    .card {
+      width: 100%;
+      border-radius: 20px;
+      padding: 12px;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 12px 0;
+      overflow-wrap: anywhere;
+    }
+    .card canvas {
+      width: 100px;
+      height: 110px;
+      border-radius: 12px;
+      flex: none;
+    }
+    small {
+      font-weight: 400;
+    }
+    #hint {
+      position: absolute;
+      top: 58%;
+      width: 100%;
+      text-align: center;
+      color: white;
+      pointer-events: none;
+    }
+    #msg {
+      font-size: 13px;
+      min-height: 22px;
+      margin: 10px 0 0;
+    }
+    .done h1 {
+      overflow-wrap: anywhere;
+    }
+    .spark {
+      position: absolute;
+      width: 6px;
+      height: 12px;
+      animation: pop 0.85s ease-out both;
+      pointer-events: none;
+    }
+    @keyframes pop {
+      from {
+        top: 50%;
+        left: 50%;
+        opacity: 0;
+        transform: rotate(0);
+      }
+      to {
+        transform: rotate(210deg);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+  <main></main>
+  <script>
+    const logo = "./logo.png",
+      icon = "./icon.png",
+      spider = "./spider.svg";
+    const app = document.querySelector("main"),
+      key = "spidernet-design-v1";
+    const sample = [
+      [0.16, 0.24],
+      [0.84, 0.16],
+      [0.78, 0.73],
+      [0.17, 0.83],
+      [0.09, 0.53],
+    ];
+    const colors = ["#c0abff", "#ff9785", "#91e6d1", "#fff", "#c9e800"];
+    function fresh() {
+      return {
+        points: [],
+        center: null,
+        threads: [],
+        rings: 4,
+        rays: 2,
+        bend: 22,
+        pattern: 0,
+        seed: 1,
+        color: 0,
+        name: "窓辺の巣",
+      };
+    }
+    let design = fresh(),
+      page = "home",
+      historyStack = [],
+      tool = "基本",
+      selected = -1,
+      first = -1,
+      undo = [],
+      gesture,
+      frame,
+      proposal = 0;
+    const $ = (s) => app.querySelector(s);
+    const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+    function centerOf(points) {
+      return [0, 1].map(
+        (i) => points.reduce((s, p) => s + p[i], 0) / points.length,
+      );
+    }
+    function geometry(d) {
+      const c = centerOf(d.points);
+      const angle = (p) => Math.atan2(p[1] - c[1], p[0] - c[0]);
+      return {
+        c: d.center || c,
+        points: [...d.points].sort((a, b) => angle(a) - angle(b)),
+      };
+    }
+    function draw(canvas, d, outline = false, progress = 1, clean = false) {
+      const w = canvas.clientWidth || 1024,
+        h = canvas.clientHeight || 1280;
+      canvas.width = w * 2;
+      canvas.height = h * 2;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(2, 2);
+      if (!outline) {
+        ctx.fillStyle = "#191919";
+        ctx.fillRect(0, 0, w, h);
+      }
+      const px = (p) => [p[0] * w, p[1] * h],
+        unit = w / 342;
+      function dot(p, r, color) {
+        ctx.beginPath();
+        ctx.arc(...px(p), r * unit, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+      function line(a, b, mid, color = colors[d.color], weight = 1.65) {
+        ctx.beginPath();
+        ctx.moveTo(...px(a));
+        if (mid) ctx.quadraticCurveTo(...px(mid), ...px(b));
+        else ctx.lineTo(...px(b));
+        ctx.strokeStyle = color;
+        ctx.lineWidth = unit * weight;
+        ctx.stroke();
+      }
+      if (!d.points.length) return;
+      const { points, c } = geometry(d),
+        n = points.length,
+        spokes = [];
+      for (let i = 0; i < n && n > 1; i++) {
+        const a = points[i],
+          b = points[(i + 1) % n],
+          mid = mix(mix(a, b, 0.5), c, d.bend / 100);
+        line(a, b, outline ? null : mid);
+        if (outline) continue;
+        for (let j = 0; j < d.rays; j++) {
+          const t = j / d.rays;
+          const anchor = mix(mix(a, mid, t), mix(mid, b, t), t);
+          spokes.push(anchor);
+          line(c, mix(c, anchor, progress));
+        }
+      }
+      const count = spokes.length;
+      function ringPoint(k, j) {
+        let t = k / (d.rings + 1);
+        if (d.pattern === 1) t = (k - 1 + j / count) / d.rings;
+        if (d.pattern === 2)
+          t +=
+            (Math.sin((j % count) * 47 + k * 11 + d.seed) * 0.35) /
+            (d.rings + 1);
+        return mix(c, spokes[j % count], t * progress);
+      }
+      for (let k = 1; k <= d.rings && count; k++)
+        for (let j = 0; j < count; j++) {
+          const a = ringPoint(k, j),
+            b = ringPoint(k, j + 1);
+          line(a, b, mix(mix(a, b, 0.5), c, d.bend / 160));
+        }
+      for (const [a, b] of d.threads)
+        line(d.points[a], d.points[b], null, "#ff9785", 2.4);
+      d.points.forEach((p, i) =>
+        dot(
+          p,
+          clean ? 5 : 8,
+          !clean &&
+            ((outline && i === selected) ||
+              (page === "edit" && tool === "手描き" && i === first))
+            ? "#c9e800"
+            : "white",
+        ),
+      );
+      if (!clean && page === "edit" && tool === "中心") dot(c, 13, "#c9e800");
+    }
+    function button(label, action, cls = "") {
+      return (
+        '<button class="' +
+        cls +
+        '" data-act="' +
+        action +
+        '">' +
+        label +
+        "</button>"
+      );
+    }
+    function go(next) {
+      historyStack.push(page);
+      render(next);
+    }
+    function back() {
+      render(historyStack.pop() || "home");
+    }
+    function read() {
+      try {
+        return JSON.parse(localStorage.getItem(key) || "[]");
+      } catch {
+        return [];
+      }
+    }
+    function stage(grid = false) {
+      return (
+        '<div class="stage ' +
+        (grid ? "grid" : "") +
+        '"><canvas></canvas><img id="pet" alt="" src="' +
+        spider +
+        '"><div id="hint"></div></div>'
+      );
+    }
+    function paint(animate = false) {
+      const canvas = $("canvas");
+      if (!canvas || page === "gallery") return;
+      const d = page === "home" ? { ...fresh(), points: sample } : design;
+      const grid = page === "points",
+        pet = $("#pet");
+      let loc = ["home", "done"].includes(page) ? geometry(d).c : [0.84, 0.91];
+      if (grid) {
+        let p = d.points[selected];
+        loc = p
+          ? [
+              Math.max(0.1, Math.min(0.9, p[0])),
+              p[1] < 0.17 ? p[1] + 0.13 : p[1] - 0.11,
+            ]
+          : [0.5, 0.46];
+        $("#hint").textContent = d.points.length
+          ? ""
+          : "タップで、最初の点を。";
+      }
+      pet.style.left = loc[0] * 100 + "%";
+      pet.style.top = loc[1] * 100 + "%";
+      pet.hidden =
+        page === "view" ||
+        (page === "edit" && ["中心", "手描き"].includes(tool));
+      cancelAnimationFrame(frame);
+      const start = performance.now();
+      function tick() {
+        let t =
+          animate && !matchMedia("(prefers-reduced-motion:reduce)").matches
+            ? Math.min(1, (performance.now() - start) / 500)
+            : 1;
+        draw(canvas, d, grid, 1 - (1 - t) ** 3);
+        if (t < 1) frame = requestAnimationFrame(tick);
+      }
+      tick();
+    }
+    function sparkle() {
+      for (let i = 0; i < 28; i++) {
+        let s = document.createElement("i");
+        s.className = "spark";
+        s.style.cssText =
+          "background:" +
+          colors[i % 5] +
+          ";left:" +
+          Math.random() * 98 +
+          "%;top:" +
+          (i % 2 ? 85 + Math.random() * 12 : Math.random() * 12) +
+          "%;animation-delay:" +
+          Math.random() * 0.18 +
+          "s";
+        $(".stage").append(s);
+      }
+    }
+
+    const tools = [
+      "基本",
+      "中心",
+      "放射糸",
+      "密度",
+      "たわみ",
+      "渦巻き",
+      "不規則",
+      "手描き",
+    ];
+    function panel() {
+      let n = design.points.length;
+      if (page === "points") {
+        $("#controls").innerHTML =
+          '<div class="row"><h2>' +
+          ([
+            "最初の点を置こう",
+            "最初の支点！",
+            "糸がつながった！",
+            "三角形ができた！",
+            "四角になった！",
+          ][n] || n + "つの支点") +
+          "</h2>" +
+          (undo.length ? button("戻す", "undo") : "") +
+          "</div><p>タップで追加、ドラッグで移動。" +
+          (n < 3
+            ? "あと" + (3 - n) + "点で巣を張れます。"
+            : "形が決まったら次へ。") +
+          "</p>" +
+          (selected >= 0 ? button("選んだ点を削除", "remove") : "") +
+          (n >= 3 ? button("糸の張り方を選ぶ", "choose", "primary") : "");
+        return;
+      }
+      const settings = {
+        放射糸: ["rays", 1, 6],
+        密度: ["rings", 1, 15],
+        たわみ: ["bend", 0, 70],
+      };
+      let html =
+        '<div class="chips">' +
+        tools
+          .map((t, i) => button(t, "tool" + i, t === tool ? "active" : ""))
+          .join("") +
+        "</div>";
+      if (settings[tool]) {
+        const [prop, min, max] = settings[tool];
+        html +=
+          '<label class="range">' +
+          tool +
+          '<input type="range" min="' +
+          min +
+          '" max="' +
+          max +
+          '" value="' +
+          design[prop] +
+          '" data-prop="' +
+          prop +
+          '"><output>' +
+          design[prop] +
+          "</output></label>";
+      } else if (tool === "手描き")
+        html +=
+          '<div class="row"><p>' +
+          (first < 0 ? "つなぎたい点を2つタップ" : "もう一つの点をタップ") +
+          "</p>" +
+          button("糸を戻す", "unthread") +
+          "</div>";
+      else if (tool === "中心")
+        html +=
+          '<div class="row">黄緑の点をドラッグ' +
+          button("中央に戻す", "reset") +
+          "</div>";
+      else
+        html =
+          "<div>" +
+          html +
+          '</div><div class="row" style="margin-top:10px">' +
+          colors
+            .map(
+              (c, i) =>
+                '<button aria-label="糸色' +
+                (i + 1) +
+                '" data-act="color' +
+                i +
+                '" style="background:' +
+                c +
+                ";width:38px;min-height:38px;border:" +
+                (i === design.color ? "3px solid black" : "1px solid #bbb") +
+                '"></button>',
+            )
+            .join("") +
+          "</div>";
+      $("#controls").innerHTML =
+        html + button("仕上がりを見る", "view", "primary");
+    }
+    function render(next) {
+      cancelAnimationFrame(frame);
+      page = next;
+      first = -1;
+      gesture = null;
+      app.className = page;
+      const titles = {
+        points: "支点を置く",
+        choose: "糸の張り方",
+        auto: "おまかせ",
+        edit: "こだわる",
+        view: "仕上がり",
+        done: "保存した巣",
+        gallery: "保存した巣",
+        help: "使い方",
+      };
+      let html =
+        "<header>" +
+        (page === "home"
+          ? '<img width="83" alt="SPIDERNET" src="' +
+            logo +
+            '">' +
+            button("使い方", "help")
+          : button(
+              page === "done" ? "ホーム" : "戻る",
+              page === "done" ? "home" : "back",
+            ) +
+            "<b>" +
+            titles[page] +
+            '</b><img width="48" alt="" src="' +
+            icon +
+            '">') +
+        "</header>";
+      const primary = (s, a) => button(s, a, "primary"),
+        wide = (s, a) => button(s, a, "wide");
+      switch (page) {
+        case "home":
+          html +=
+            "<h1>今日は、どんな巣にする？</h1><p>点を置くたび、クモが糸を張るよ。</p>" +
+            stage() +
+            primary("＋　新しくつくる", "start") +
+            wide("保存した巣を見る", "gallery");
+          break;
+        case "help":
+          html +=
+            "<h1>点から、巣をつくろう。</h1><h2>支点を置く</h2><p>画面をタップして3つ以上の点を置きます。点を押したまま動かすと、外側の形が変わります。</p><h2>糸を張る</h2><p>おまかせで模様を探したり、中心を動かして糸の流れを変えたり。「手描き」では点を2つ選んで糸を追加できます。</p><h2>作品を残す</h2><p>名前をつけてこのブラウザに保存。完成した巣は画像にもできます。</p>" +
+            primary("つくってみる", "start");
+          break;
+        case "points":
+        case "edit":
+          html += stage(page === "points") + '<div id="controls"></div>';
+          break;
+        case "choose":
+          html +=
+            stage() +
+            "<h1>どっちで遊ぶ？</h1><p>好きな模様を見つけたら、あとから調整できます。</p>" +
+            primary("おまかせで提案を見る", "suggest") +
+            wide("自分でこだわる", "edit");
+          break;
+        case "auto":
+          html +=
+            stage() +
+            '<div class="row"><h2>' +
+            ["基本", "渦巻き", "不規則"][design.pattern] +
+            "</h2>" +
+            button("もう一回！", "again") +
+            "</div>" +
+            primary("この案で進む", "view") +
+            wide("細かく調整する", "edit");
+          break;
+        case "view":
+          html +=
+            stage() +
+            '<label>作品名<input maxlength="36" type="text"></label>' +
+            primary("この巣を保存", "save") +
+            wide("画像をダウンロード", "png");
+          break;
+        case "done":
+          html +=
+            stage() +
+            '<h1>できた！</h1><p id="saved"></p>' +
+            primary("もう一度編集する", "reopen") +
+            wide("画像をダウンロード", "png") +
+            wide("保存した巣を見る", "gallery");
+          break;
+        case "gallery":
+          html +=
+            '<h1>マイコレクション</h1><div id="list"></div>' +
+            primary("＋　新しくつくる", "start");
+          break;
+      }
+      app.innerHTML = html + '<div id="msg" role="status"></div>';
+      if (page === "gallery") {
+        const items = read();
+        if (!items.length)
+          $("#list").textContent = "まだ作品がありません。最初の巣をつくろう。";
+        for (const item of items) {
+          const b = document.createElement("button");
+          b.className = "card";
+          b.innerHTML = "<canvas></canvas><span></span>";
+          b.querySelector("span").textContent = item.name + "　›";
+          b.onclick = () => {
+            design = item;
+            reopen();
+          };
+          $("#list").append(b);
+          draw(b.querySelector("canvas"), item, false, 1, true);
+        }
+      }
+      if (page === "view") $("input").value = design.name;
+      if (page === "done")
+        $("#saved").textContent = "「" + design.name + "」を保存しました。";
+      if (["points", "edit"].includes(page)) {
+        panel();
+        attach();
+      }
+      paint(["auto", "edit", "done", "home"].includes(page));
+      if (["home", "done"].includes(page)) sparkle();
+      window.scrollTo(0, 0);
+    }
+    function reopen() {
+      historyStack = ["home", "gallery", "points", "choose"];
+      selected = -1;
+      undo = [];
+      tool = tools[[0, 5, 6][design.pattern]];
+      render("edit");
+    }
+    function attach() {
+      const c = $("canvas");
+      function point(e) {
+        let r = c.getBoundingClientRect();
+        return [
+          (e.clientX - r.left) / r.width,
+          (e.clientY - r.top) / r.height,
+        ].map((v) => Math.max(0.055, Math.min(0.945, v)));
+      }
+      c.onpointerdown = (e) => {
+        if (gesture || !e.isPrimary) return;
+        let p = point(e),
+          index = design.points.findIndex((q) => distance(p, q) < 0.062);
+        if (page === "edit" && tool === "手描き") {
+          if (index < 0) return;
+          if (first < 0) first = index;
+          else {
+            if (
+              first !== index &&
+              !design.threads.some(
+                (t) => t.includes(first) && t.includes(index),
+              )
+            )
+              design.threads.push([first, index]);
+            first = -1;
+          }
+          panel();
+          paint();
+          return;
+        }
+        if (page === "edit" && tool !== "中心") return;
+        c.setPointerCapture(e.pointerId);
+        gesture = e.pointerId;
+        if (page === "points") {
+          undo.push(structuredClone(design));
+          if (index < 0) index = design.points.push(p) - 1;
+          selected = index;
+          panel();
+        } else design.center = p;
+        paint();
+      };
+      c.onpointermove = (e) => {
+        if (gesture !== e.pointerId) return;
+        let p = point(e);
+        if (page === "edit") design.center = p;
+        else if (
+          !design.points.some((q, i) => i !== selected && distance(p, q) < 0.05)
+        )
+          design.points[selected] = p;
+        paint();
+      };
+      c.onlostpointercapture =
+        c.onpointercancel =
+        c.onpointerup =
+          (e) => {
+            if (gesture === e.pointerId) gesture = null;
+          };
+    }
+    app.oninput = (e) => {
+      let prop = e.target.dataset.prop;
+      if (prop) {
+        design[prop] = Number(e.target.value);
+        $("output").textContent = design[prop];
+        paint();
+      } else if (e.target.type === "text") design.name = e.target.value;
+    };
+    app.onclick = (e) => {
+      const a = e.target.closest("button")?.dataset.act;
+      if (!a) return;
+      if (a === "home") {
+        historyStack = [];
+        render("home");
+      } else if (a === "back") back();
+      else if (a === "start") {
+        design = fresh();
+        undo = [];
+        selected = -1;
+        tool = "基本";
+        historyStack = ["home"];
+        render("points");
+      } else if (a === "undo") {
+        design = undo.pop();
+        selected = design.points.length - 1;
+        panel();
+        paint();
+      } else if (a === "remove") {
+        undo.push(structuredClone(design));
+        design.points.splice(selected, 1);
+        design.threads = design.threads
+          .filter((t) => !t.includes(selected))
+          .map((t) => t.map((i) => (i > selected ? i - 1 : i)));
+        selected = -1;
+        panel();
+        paint();
+      } else if (a === "suggest" || a === "again") {
+        if (a === "suggest") proposal = 0;
+        else proposal++;
+        Object.assign(design, {
+          pattern: proposal % 3,
+          rings: 3 + Math.floor(Math.random() * 6),
+          rays: 2 + Math.floor(Math.random() * 3),
+          bend: (10 + Math.random() * 36) | 0,
+          color: proposal % 5,
+          seed: Math.random() * 100,
+        });
+        tool = tools[[0, 5, 6][design.pattern]];
+        if (a === "suggest") go("auto");
+        else render("auto");
+      } else if (a.startsWith("tool")) {
+        tool = tools[Number(a.slice(4))];
+        first = -1;
+        if (["基本", "渦巻き", "不規則"].includes(tool))
+          design.pattern = ["基本", "渦巻き", "不規則"].indexOf(tool);
+        if (tool === "不規則") design.seed++;
+        panel();
+        paint(true);
+      } else if (a.startsWith("color")) {
+        design.color = Number(a.slice(5));
+        panel();
+        paint();
+      } else if (a === "unthread") {
+        if (first >= 0) first = -1;
+        else design.threads.pop();
+        panel();
+        paint();
+      } else if (a === "reset") {
+        design.center = null;
+        paint();
+      } else if (a === "save") {
+        design.name = design.name.trim() || "名前のない巣";
+        design.id ||= Date.now().toString(36);
+        try {
+          localStorage.setItem(
+            key,
+            JSON.stringify([
+              design,
+              ...read().filter((x) => x.id !== design.id),
+            ]),
+          );
+        } catch {
+          $("#msg").textContent =
+            "保存できませんでした。画像をダウンロードできます。";
+          return;
+        }
+        historyStack = [];
+        render("done");
+      } else if (a === "reopen") reopen();
+      else if (a === "png") {
+        let c = document.createElement("canvas");
+        draw(c, design, false, 1, true);
+        let link = document.createElement("a");
+        link.download = (design.name || "SPIDERNET") + ".png";
+        link.href = c.toDataURL();
+        link.click();
+      } else go(a);
+    };
+    window.onresize = () => paint();
+    render("home");
+  </script>
+</html>

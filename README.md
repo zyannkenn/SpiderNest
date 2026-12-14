@@ -1,12 +1,14 @@
-# SpiderNest
+# SPIDERNET
 
-部屋のすみから、あなただけの巣を。
+[SPIDERNET を開く](https://zyannkenn.github.io/SpiderNest/)
+
+支点を3つ以上置いて、クモと一緒に巣をデザインするWebアプリです。作品は同じブラウザに保存でき、PNGも書き出せます。ローカルでは `python3 -m http.server 8256 --directory web` を実行し、http://localhost:8256/ を開きます。
+
+## 旧版 SpiderNest（写真合成・Expo）
+
+[旧版の保存デザインを開く](https://zyannkenn.github.io/SpiderNest/legacy.html)
 
 部屋の角の写真に平面フレームと蜘蛛の巣を重ね、設置イメージを確認できる日本語のスマートフォンアプリです。React Native、Expo SDK 54、TypeScriptで実装しています。
-
-[ブラウザでSpiderNestを開く](https://zyannkenn.github.io/SpiderNest/)
-
-Web版はスマートフォンのブラウザで操作できます。写真とデザインはそのブラウザ内に保存され、完成画像はPNGでダウンロードできます。
 
 ## 起動
 
